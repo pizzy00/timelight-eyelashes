@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    KLS Eyelashes 0.1.0: Standalone 3D natural eyelash add-on mod for MeitouClient 0.26.x+.
+    Generates fine, individual tapered 3D eyelash strands directly along the real anatomical eyelid
+    margins of Human and Shek heads (distinct natural Male vs Female profiles, zero makeup/mascara look,
+    hair-color matched, strictly excluded on Hivers, Fishmen, Skeletons, and Animals).
+    Inherits exact eyelid skin weights (syncing automatically with KlsLivingEyes blinking & quirks)
+    and face-slider MorphArena slots (staying 100% rooted on any custom Kenshi face!).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Meitou.Tests</AssemblyName>
+    <RootNamespace>KlsEyelashes</RootNamespace>
+    <LangVersion>13</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <DebugType>embedded</DebugType>
+    <Deterministic>true</Deterministic>
+    <Version>0.1.2</Version>
+    <Product>KLS Eyelashes</Product>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <BclDir Condition="'$(BclDir)' == ''">$(MSBuildThisFileDirectory)..\..\kls-indoor-black-fix\refs\</BclDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..\kls-hair-physics\refs_0262\</GameDir>
+    <PackageDir Condition="'$(PackageDir)' == ''">$(MSBuildThisFileDirectory)..\out\KlsEyelashes\</PackageDir>
+    <BclFolder>$([MSBuild]::EnsureTrailingSlash('$(BclDir)'))</BclFolder>
+    <GameFolder>$([MSBuild]::EnsureTrailingSlash('$(GameDir)'))</GameFolder>
+    <ModFolder>$([MSBuild]::EnsureTrailingSlash('$(PackageDir)'))</ModFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Private.CoreLib"><HintPath>$(BclFolder)System.Private.CoreLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime"><HintPath>$(BclFolder)System.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="netstandard"><HintPath>$(BclFolder)netstandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections"><HintPath>$(BclFolder)System.Collections.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections.Concurrent"><HintPath>$(BclFolder)System.Collections.Concurrent.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Linq"><HintPath>$(BclFolder)System.Linq.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Console"><HintPath>$(BclFolder)System.Console.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Memory"><HintPath>$(BclFolder)System.Memory.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Numerics.Vectors"><HintPath>$(BclFolder)System.Numerics.Vectors.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Emit.ILGeneration"><HintPath>$(BclFolder)System.Reflection.Emit.ILGeneration.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Emit.Lightweight"><HintPath>$(BclFolder)System.Reflection.Emit.Lightweight.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Primitives"><HintPath>$(BclFolder)System.Reflection.Primitives.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime.InteropServices"><HintPath>$(BclFolder)System.Runtime.InteropServices.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Threading"><HintPath>$(BclFolder)System.Threading.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Text.Json"><HintPath>$(BclFolder)System.Text.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.ObjectModel"><HintPath>$(BclFolder)System.ObjectModel.dll</HintPath><Private>false</Private></Reference>
+
+    <Reference Include="0Harmony"><HintPath>$(GameFolder)0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MeitouClient"><HintPath>$(GameFolder)MeitouClient.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Core"><HintPath>$(GameFolder)Meitou.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Data"><HintPath>$(GameFolder)Meitou.Data.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Simulation"><HintPath>$(GameFolder)Meitou.Simulation.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="PackageMod" AfterTargets="Build">
+    <MakeDir Directories="$(ModFolder)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)package\meitou.json;$(MSBuildThisFileDirectory)package\KlsEyelashes.mod;$(MSBuildThisFileDirectory)package\eyelashes_config.example.json;$(MSBuildThisFileDirectory)..\README.md" DestinationFolder="$(ModFolder)" />
+    <Message Importance="high" Text="KLS Eyelashes mod folder: $(ModFolder)" />
+  </Target>
+</Project>

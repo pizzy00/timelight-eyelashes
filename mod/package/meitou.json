@@ -1,0 +1,11 @@
+{
+  "id": "kls-eyelashes",
+  "name": "KLS Eyelashes (Natural 3D Eyelashes Add-on)",
+  "apiVersion": 2,
+  "entry": "KlsEyelashes.EyelashesEntry",
+  "assemblies": [
+    "Meitou.Tests.dll"
+  ],
+  "version": "0.1.2",
+  "gameVersion": ">=0.26.0 <0.28.0"
+}

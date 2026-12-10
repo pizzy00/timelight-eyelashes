@@ -1,0 +1,8 @@
+{
+  "on": true,
+  "human_female": true,
+  "human_male": true,
+  "shek_female": true,
+  "shek_male": true,
+  "length_scale": 1.0
+}
