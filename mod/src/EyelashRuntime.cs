@@ -23,7 +23,7 @@ namespace KlsEyelashes
 {
     internal static class EyelashRuntime
     {
-        public const string Version = "0.1.2";
+        public const string Version = "0.1.3";
 
         // Runtime controls
         public static bool On = true;
@@ -122,6 +122,27 @@ namespace KlsEyelashes
         static string NormalizePathKey(string path)
             => string.IsNullOrEmpty(path) ? "" : path.Replace('\\', '/').Trim().ToLowerInvariant();
 
+        static int _livingEyesProbe; // 0 = unknown, 1 = absent, 2 = loaded
+        static bool IsLivingEyesLoaded()
+        {
+            if (_livingEyesProbe == 2) return true;
+            try
+            {
+                var asms = AppDomain.CurrentDomain.GetAssemblies();
+                for (int i = 0; i < asms.Length; i++)
+                {
+                    if (asms[i].GetType("KlsLivingEyes.LivingEyesRuntime", throwOnError: false) != null)
+                    {
+                        _livingEyesProbe = 2;
+                        return true;
+                    }
+                }
+                _livingEyesProbe = 1;
+            }
+            catch { _livingEyesProbe = 1; }
+            return false;
+        }
+
         // Runs at Priority.Last on CharacterContent.PrepareMesh (AFTER KlsLivingEyes so eyelid rim vertices
         // ALREADY carry Bank-1 upper/lower eyelid virtual bone weights!).
         public static void PrepareMeshPostfix(
@@ -137,7 +158,6 @@ namespace KlsEyelashes
                 if (!_bound || __result == null || !boneCount.HasValue || icon || worn || sway.HasValue) return;
                 int bc = boneCount.Value;
                 if (bc < 28 || bc > 124) return;
-                if (bc > 30) return; // Keep blueprints on standard 30-bone body rigs; LEAF extended rigs pin lashes to Bank 0 Head
                 if (!string.IsNullOrEmpty(path))
                 {
                     string np = path.Replace('\\', '/');
@@ -341,7 +361,11 @@ namespace KlsEyelashes
 
                 var cache = UploadedMeshCache.GetOrCreateValue(__instance);
                 int scaleBucket = (int)MathF.Round(LengthScale * 20f);
-                bool pinToHead = bc > 30 || !asset.SwayPalette || bp.BoneCount != bc;
+                // AddMorph runs BEFORE LivingEyesRuntime.BuildAssetPostfix sets asset.SwayPalette = true,
+                // so check for LivingEyes directly and require exact bp.BoneCount == bc (<= 124) so eyelashes
+                // track blinks on BOTH standard 28/30 rigs AND LEAF extended rigs without touching LEAF cloth bones!
+                bool hasLivingEyes = IsLivingEyesLoaded() && bc >= 28 && bc <= 124;
+                bool pinToHead = (!hasLivingEyes && !asset.SwayPalette) || bc > 124 || bp.BoneCount != bc;
                 int headBone = asset.HeadBone >= 0 ? asset.HeadBone : 21;
                 string cacheKey = $"{fn}|{bc}|{kind}|{scaleBucket}|{(pinToHead ? "h" : "b")}";
 

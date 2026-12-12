@@ -1,4 +1,4 @@
-# TimeLight Eyelashes [MeitouClient Only] (v0.1.2)
+# TimeLight Eyelashes [MeitouClient Only] (v0.1.3)
 
 > **MeitouClient Only (Requires MeitouClient 0.26 - 0.27):** [MeitouClient](https://github.com/VlcekM/MeitouClient) is the open-source Kenshi engine. This is a C# code mod and does NOT work in stock Kenshi or RE_Kenshi.
 >
