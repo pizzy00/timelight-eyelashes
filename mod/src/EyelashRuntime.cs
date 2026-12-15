@@ -23,7 +23,7 @@ namespace KlsEyelashes
 {
     internal static class EyelashRuntime
     {
-        public const string Version = "0.1.3";
+        public static readonly string Version = typeof(EyelashRuntime).Assembly.GetName().Version.ToString(3);
 
         // Runtime controls
         public static bool On = true;
@@ -38,12 +38,13 @@ namespace KlsEyelashes
         public static long MeshesSkipped;
         public static long AssetsAttached;
         public static long AssetsSkippedNonHumanoid;
+        public static long LeafClothHeadPinned;
         public static long LastStrandCount;
         public static string LastError = "";
 
         static readonly ConcurrentDictionary<(string Key, int BoneCount), LashMeshBlueprint> BlueprintByPath = new();
         static readonly ConcurrentDictionary<string, LashMeshBlueprint> BlueprintFallbackByPath = new(StringComparer.OrdinalIgnoreCase);
-        static readonly ConditionalWeakTable<CharacterContent, ConcurrentDictionary<string, object>> UploadedMeshCache = new();
+        static readonly ConditionalWeakTable<CharacterContent, ConcurrentDictionary<LashUploadKey, object>> UploadedMeshCache = new();
 
         static Func<object, object> _gPreparedMesh;
         static Func<object, PreparedPart[]> _gPreparedParts;
@@ -125,7 +126,7 @@ namespace KlsEyelashes
         static int _livingEyesProbe; // 0 = unknown, 1 = absent, 2 = loaded
         static bool IsLivingEyesLoaded()
         {
-            if (_livingEyesProbe == 2) return true;
+            if (_livingEyesProbe != 0) return _livingEyesProbe == 2;
             try
             {
                 var asms = AppDomain.CurrentDomain.GetAssemblies();
@@ -139,7 +140,78 @@ namespace KlsEyelashes
                 }
                 _livingEyesProbe = 1;
             }
-            catch { _livingEyesProbe = 1; }
+            catch { return false; }
+            return false;
+        }
+
+        static volatile int _leafProbeState; // 0 = unknown, 1 = absent, 2 = loaded
+        static object _leafByRigTable;
+        static MethodInfo _leafByRigTryGetValue;
+        static FieldInfo _leafExtSegmentsField;
+
+        static bool EnsureLeafProbe()
+        {
+            // Probe once when character preparation starts, after mod initialization.
+            if (_leafProbeState != 0) return _leafProbeState == 2;
+            try
+            {
+                var asms = AppDomain.CurrentDomain.GetAssemblies();
+                for (int i = 0; i < asms.Length; i++)
+                {
+                    var rigStore = asms[i].GetType("PZA.LEAF.Meitou.Cloth.RigStore", throwOnError: false);
+                    if (rigStore == null) continue;
+                    var fByRig = rigStore.GetField("ByRig", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                    var table = fByRig?.GetValue(null);
+                    if (table != null)
+                    {
+                        var extType = asms[i].GetType("PZA.LEAF.Meitou.Cloth.ExtRig", throwOnError: false);
+                        _leafByRigTable = table;
+                        _leafByRigTryGetValue = table.GetType().GetMethod("TryGetValue");
+                        _leafExtSegmentsField = extType?.GetField("Segments", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                    }
+                    _leafProbeState = 2;
+                    return true;
+                }
+                _leafProbeState = 1;
+            }
+            catch { return false; }
+            return false;
+        }
+
+        static bool HasLeafClothSegments(SkeletonRig rig)
+        {
+            if (rig == null || rig.BoneCount <= 30) return false;
+            if (!EnsureLeafProbe()) return false;
+            try
+            {
+                if (_leafByRigTable != null && _leafByRigTryGetValue != null && _leafExtSegmentsField != null)
+                {
+                    var args = new object[] { rig, null };
+                    if (_leafByRigTryGetValue.Invoke(_leafByRigTable, args) is bool found && found && args[1] != null)
+                    {
+                        if (_leafExtSegmentsField.GetValue(args[1]) is Array segs)
+                            return segs.Length > 0;
+                    }
+                    return false;
+                }
+            }
+            catch { }
+
+            try
+            {
+                var byHandle = rig.ByHandle;
+                int bc = Math.Min(rig.BoneCount, byHandle?.Length ?? 0);
+                for (int b = 30; b < bc; b++)
+                {
+                    string name = byHandle[b]?.Name;
+                    if (string.IsNullOrEmpty(name)) continue;
+                    if (name.StartsWith("LEAF_cloth_", StringComparison.OrdinalIgnoreCase)
+                        || (name.StartsWith("LEAF_chain_", StringComparison.OrdinalIgnoreCase)
+                            && !name.StartsWith("LEAF_chain_okr_", StringComparison.OrdinalIgnoreCase)))
+                        return true;
+                }
+            }
+            catch { }
             return false;
         }
 
@@ -157,14 +229,7 @@ namespace KlsEyelashes
             {
                 if (!_bound || __result == null || !boneCount.HasValue || icon || worn || sway.HasValue) return;
                 int bc = boneCount.Value;
-                if (bc < 28 || bc > 124) return;
-                if (!string.IsNullOrEmpty(path))
-                {
-                    string np = path.Replace('\\', '/');
-                    if (np.IndexOf("/cache/meitou/", StringComparison.OrdinalIgnoreCase) >= 0
-                        || np.IndexOf(".leafbody.", StringComparison.OrdinalIgnoreCase) >= 0)
-                        return;
-                }
+                if (bc < 28 || bc > 255) return;
                 if (EyelashMath.IsExcludedMeshPath(path)) return;
 
                 var prepMesh = _gPreparedMesh(__result);
@@ -201,14 +266,9 @@ namespace KlsEyelashes
                 if (bp != null && !string.IsNullOrEmpty(path))
                 {
                     string key = NormalizePathKey(path);
-                    BlueprintByPath[(key, bc)] = bp;
-                    BlueprintFallbackByPath[key] = bp;
+                    if (bc <= 124) BlueprintByPath[(key, bc)] = bp;
+                    BlueprintFallbackByPath.TryAdd(key, bp);
                     string fn = Path.GetFileName(key);
-                    if (!string.IsNullOrEmpty(fn))
-                    {
-                        BlueprintByPath[(fn, bc)] = bp;
-                        BlueprintFallbackByPath[fn] = bp;
-                    }
                     System.Threading.Interlocked.Increment(ref BlueprintsBuilt);
                     Log.Info($"Extracted eyelid lash rim on '{fn}' bc={bc} profile={bp.DefaultKind} upL={bp.LeftUpper.Length} loL={bp.LeftLower.Length} upR={bp.RightUpper.Length} loR={bp.RightLower.Length}");
                 }
@@ -352,26 +412,25 @@ namespace KlsEyelashes
                 int bc = asset.Rig.BoneCount;
                 LashMeshBlueprint bp = null;
                 string key = NormalizePathKey(path);
-                string fn = Path.GetFileName(key);
-                if (!BlueprintByPath.TryGetValue((key, bc), out bp) && !string.IsNullOrEmpty(fn))
-                    BlueprintByPath.TryGetValue((fn, bc), out bp);
-                if (bp == null && !BlueprintFallbackByPath.TryGetValue(key, out bp) && !string.IsNullOrEmpty(fn))
-                    BlueprintFallbackByPath.TryGetValue(fn, out bp);
-                if (bp == null) return;
+                if (!BlueprintByPath.TryGetValue((key, bc), out bp)
+                    && !BlueprintFallbackByPath.TryGetValue(key, out bp)) return;
 
                 var cache = UploadedMeshCache.GetOrCreateValue(__instance);
-                int scaleBucket = (int)MathF.Round(LengthScale * 20f);
                 // AddMorph runs BEFORE LivingEyesRuntime.BuildAssetPostfix sets asset.SwayPalette = true,
-                // so check for LivingEyes directly and require exact bp.BoneCount == bc (<= 124) so eyelashes
-                // track blinks on BOTH standard 28/30 rigs AND LEAF extended rigs without touching LEAF cloth bones!
-                bool hasLivingEyes = IsLivingEyesLoaded() && bc >= 28 && bc <= 124;
-                bool pinToHead = (!hasLivingEyes && !asset.SwayPalette) || bc > 124 || bp.BoneCount != bc;
+                // so check for LivingEyes directly and yield to head-pinning on LEAF-cloth rigs where
+                // LivingEyes keeps SwayPalette off so LEAF ClothChar runs with zero refused frames.
+                bool hasLeafCloth = HasLeafClothSegments(asset.Rig);
+                bool hasLivingEyes = IsLivingEyesLoaded() && bc >= 28 && bc <= 124 && !hasLeafCloth;
+                bool pinToHead = hasLeafCloth || (!hasLivingEyes && !asset.SwayPalette) || bc > 124 || bp.BoneCount != bc;
+                if (hasLeafCloth) System.Threading.Interlocked.Increment(ref LeafClothHeadPinned);
                 int headBone = asset.HeadBone >= 0 ? asset.HeadBone : 21;
-                string cacheKey = $"{fn}|{bc}|{kind}|{scaleBucket}|{(pinToHead ? "h" : "b")}";
+                if (pinToHead && (uint)headBone >= (uint)bc) return;
+                float scale = LengthScale;
+                var cacheKey = new LashUploadKey(bp, kind, scale, pinToHead ? headBone : -1);
 
                 if (!cache.TryGetValue(cacheKey, out var loadedObj))
                 {
-                    var geom = EyelashMath.BuildLashGeometry(bp, kind, LengthScale);
+                    var geom = EyelashMath.BuildLashGeometry(bp, kind, scale);
                     if (geom == null) return;
                     LastStrandCount = geom.StrandCount;
                     loadedObj = BuildAndUploadLashMesh(__instance, geom, pinToHead, headBone);
@@ -422,6 +481,8 @@ namespace KlsEyelashes
                 meshes_skipped = MeshesSkipped,
                 attached = AssetsAttached,
                 skipped_non_humanoid = AssetsSkippedNonHumanoid,
+                leaf_detected = _leafProbeState == 2,
+                leaf_cloth_pinned = LeafClothHeadPinned,
                 strands_per_head = LastStrandCount,
                 error = LastError,
             });

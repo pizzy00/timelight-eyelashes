@@ -19,9 +19,15 @@ internal static class Program
 
     static int Main()
     {
-        Console.WriteLine("=== KLS Eyelashes 0.1.0 Verification Suite ===");
+        Console.WriteLine("=== KLS Eyelashes Verification Suite ===");
 
         TestRaceClassification();
+        Check(EyelashMath.IsExcludedMeshPath(@"cache\meitou\human.mesh")
+            && EyelashMath.IsExcludedMeshPath("human.LEAFBODY.1.mesh"), "Exclude generated LEAF body variants");
+        var key = new LashUploadKey(new LashMeshBlueprint(), LashProfileKind.HumanMale, 1f, 21);
+        Check(key != (key with { Blueprint = new LashMeshBlueprint() }), "Different race blueprints never share GPU lashes");
+        Check(key != (key with { PinnedHead = 22 }), "Pinned head index selects a distinct upload");
+        Check(key != (key with { LengthScale = 1.01f }), "Small lash length changes are preserved");
         TestNaturalLashColor();
         TestRealKenshiMeshes();
 

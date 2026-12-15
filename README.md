@@ -1,14 +1,20 @@
-# TimeLight Eyelashes [MeitouClient Only] (v0.1.3)
+# TimeLight Eyelashes [MeitouClient Only] (v0.1.7)
 
-> **MeitouClient Only (Requires MeitouClient 0.26 - 0.27):** [MeitouClient](https://github.com/VlcekM/MeitouClient) is the open-source Kenshi engine. This is a C# code mod and does NOT work in stock Kenshi or RE_Kenshi.
+> **MeitouClient Only (Requires MeitouClient 0.26.x through 0.29.x):** [MeitouClient](https://github.com/VlcekM/MeitouClient) is the open-source Kenshi engine. This is a C# code mod and does NOT work in stock Kenshi or RE_Kenshi.
 >
-> **Showcase Note:** The sharper face skin detail visible in the showcase screenshots and video comes from our upcoming **TimeLight Hi-Res Characters** texture mod (releasing soon), shown alongside **[TimeLight Living Eyes](https://github.com/pizzy00/timelight-living-eyes)**. This mod adds the standalone 3D individual-strand eyelashes and works cleanly on both vanilla faces and hi-res character texture packs.
+> **Showcase Note:** The sharper face skin detail visible in the showcase screenshots and video comes from the **TimeLight Hi-Res Characters** texture mod, shown alongside **[TimeLight Living Eyes](https://github.com/pizzy00/timelight-living-eyes)**. This mod adds the standalone 3D individual-strand eyelashes and works cleanly on both vanilla faces and hi-res character texture packs.
+
+## Changes in v0.1.7
+
+- Custom races with identically named body meshes now keep separate lashes. Characters with different head bones no longer share the same pinned lashes.
+- Small changes to lash length now produce distinct meshes.
+- Lash fitting uses less temporary memory and skips generated LEAF body meshes.
 
 ![TimeLight Eyelashes Before and After Swipe](docs/media/swipe.gif)
 
 ![TimeLight Eyelashes Side by Side](docs/media/side_by_side.png)
 
-Natural, grounded 3D individual-strand eyelashes for Kenshi humanoids in **MeitouClient 0.26.x / 0.27.x**. Works standalone or paired seamlessly with **TimeLight Living Eyes** without any makeup or mascara look.
+Natural, grounded 3D individual-strand eyelashes for Kenshi humanoids in **MeitouClient 0.26.x through 0.29.x**. Works standalone or paired seamlessly with **TimeLight Living Eyes** without any makeup or mascara look.
 
 ## Features
 - **Natural, zero-makeup appearance:** Individual 3-segment tapered 3D hair ribbons rooted along a Catmull-Rom curve hugging each head mesh's real eyelid margin, colored to match each character's hair (warm ash-brown on blondes, chestnut on redheads, soft espresso-charcoal on dark hair, muted taupe on elders, slate-charcoal on Shek) with matte hair shading (`GlossMult = 0.04`).
@@ -17,11 +23,11 @@ Natural, grounded 3D individual-strand eyelashes for Kenshi humanoids in **Meito
   - **Human Male:** 15 shorter, sparser, straighter upper strands + 6 minimal lower hints per eye (`42` strands/head).
   - **Shek (Female / Male):** Subtle, rugged upper fringe only (`30` / `22` strands/head, clean lower lid), toggleable via `lashes shek on|off`.
   - **Strictly excluded (zero eyelashes):** Hivers (Worker/Beep, Prince, Soldier, Fogmen, Hive Queen), Fishmen/Gurglers, Skeletons/Robots, and Animals (filtered by race name, mesh path, and eye-socket geometry).
-- **100% blink, face-slider, and decapitation lockstep:** Each strand inherits its host eyelid vertex's exact `Bones`, `Weights` (following `TimeLight Living Eyes` blinks, squints, droops, and unconscious eye closure regardless of `mods.cfg` load order), `MorphSlot` (tracking every Kenshi face slider), and `HeadHideBits` (hiding cleanly on decapitation).
+- **Blink and face-slider tracking.** Each strand inherits its host eyelid vertex's exact `Bones`, `Weights` (following `TimeLight Living Eyes` blinks, squints, droops, and unconscious eye closure regardless of `mods.cfg` load order), `MorphSlot` (tracking every Kenshi face slider), and `HeadHideBits` (hiding cleanly on decapitation).
 - **Zero save-file footprint:** Stores nothing in saves; safe to add or remove anytime.
 
 ## Installation
-1. Download `KlsEyelashes-v0.1.2.zip` from [Releases](https://github.com/pizzy00/timelight-eyelashes/releases) and extract the `KlsEyelashes` folder into your Kenshi `mods/` directory.
+1. Download `KlsEyelashes-v0.1.7.zip` from [Releases](https://github.com/pizzy00/timelight-eyelashes/releases) and extract the `KlsEyelashes` folder into your Kenshi `mods/` directory.
 2. Enable `KlsEyelashes.mod` in the MeitouClient launcher (recommended right after `KlsLivingEyes.mod`, though Harmony `Priority.Last` keeps them synced in any order).
 3. Optional: copy `eyelashes_config.example.json` to `eyelashes_config.json` inside `mods/KlsEyelashes/` to customize defaults.
 

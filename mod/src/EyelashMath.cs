@@ -77,6 +77,11 @@ namespace KlsEyelashes
         public LashRimSample[] RightLower = Array.Empty<LashRimSample>();
     }
 
+    // Blueprint identity includes the resolved source mesh and the original skin weights.
+    // A pinned mesh also bakes its head index into every vertex.
+    internal readonly record struct LashUploadKey(
+        LashMeshBlueprint Blueprint, LashProfileKind Profile, float LengthScale, int PinnedHead);
+
     public sealed class LashPartGeometry
     {
         public LashOutVertex[] Vertices = Array.Empty<LashOutVertex>();
@@ -92,7 +97,8 @@ namespace KlsEyelashes
         {
             if (string.IsNullOrEmpty(path)) return false;
             string p = path.Replace('\\', '/').ToLowerInvariant();
-            if (p.Contains("/robot/") || p.Contains("robot_") || p.Contains("skeleton_mk")
+            if (p.StartsWith("cache/meitou/", StringComparison.Ordinal) || p.Contains("/cache/meitou/")
+                || p.Contains(".leafbody.") || p.Contains("/robot/") || p.Contains("robot_") || p.Contains("skeleton_mk")
                 || p.Contains("stick_person") || p.Contains("hive_queen") || p.Contains("hiver")
                 || p.Contains("fishman") || p.Contains("gurgler")
                 || p.Contains("/animal/") || p.Contains("/hair/") || p.Contains("haircut")
@@ -244,42 +250,46 @@ namespace KlsEyelashes
             for (int i = 0; i < n; i++) mean += pts[i];
             mean /= n;
 
-            double[,] A = new double[4, 5];
+            // A fixed 4 x 5 augmented matrix, reused for every vertex of this dome.
+            Span<double> a = stackalloc double[20];
+            a.Clear();
+            Span<double> row = stackalloc double[4];
+            row[3] = 1.0;
             for (int i = 0; i < n; i++)
             {
                 Vector3 q = pts[i] - mean;
                 double x = 2.0 * q.X, y = 2.0 * q.Y, z = 2.0 * q.Z, rhs = q.X * q.X + q.Y * q.Y + q.Z * q.Z;
-                double[] row = { x, y, z, 1.0 };
+                row[0] = x; row[1] = y; row[2] = z;
                 for (int r = 0; r < 4; r++)
                 {
-                    for (int c = 0; c < 4; c++) A[r, c] += row[r] * row[c];
-                    A[r, 4] += row[r] * rhs;
+                    for (int c = 0; c < 4; c++) a[r * 5 + c] += row[r] * row[c];
+                    a[r * 5 + 4] += row[r] * rhs;
                 }
             }
 
             for (int col = 0; col < 4; col++)
             {
                 int piv = col;
-                double best = Math.Abs(A[col, col]);
+                double best = Math.Abs(a[col * 5 + col]);
                 for (int r = col + 1; r < 4; r++)
                 {
-                    double v = Math.Abs(A[r, col]);
+                    double v = Math.Abs(a[r * 5 + col]);
                     if (v > best) { best = v; piv = r; }
                 }
                 if (best < 1e-10) return false;
                 if (piv != col)
-                    for (int c = col; c < 5; c++) (A[col, c], A[piv, c]) = (A[piv, c], A[col, c]);
-                double inv = 1.0 / A[col, col];
-                for (int c = col; c < 5; c++) A[col, c] *= inv;
+                    for (int c = col; c < 5; c++) (a[col * 5 + c], a[piv * 5 + c]) = (a[piv * 5 + c], a[col * 5 + c]);
+                double inv = 1.0 / a[col * 5 + col];
+                for (int c = col; c < 5; c++) a[col * 5 + c] *= inv;
                 for (int r = 0; r < 4; r++)
                 {
                     if (r == col) continue;
-                    double f = A[r, col];
-                    for (int c = col; c < 5; c++) A[r, c] -= f * A[col, c];
+                    double f = a[r * 5 + col];
+                    for (int c = col; c < 5; c++) a[r * 5 + c] -= f * a[col * 5 + c];
                 }
             }
 
-            double cx = A[0, 4], cy = A[1, 4], cz = A[2, 4], d = A[3, 4];
+            double cx = a[4], cy = a[9], cz = a[14], d = a[19];
             double r2 = d + cx * cx + cy * cy + cz * cz;
             if (!double.IsFinite(r2) || r2 <= 1e-6) return false;
 
@@ -305,7 +315,7 @@ namespace KlsEyelashes
         {
             if (verts == null || indices == null || verts.Length < 400 || indices.Length < 600)
                 return null;
-            if (boneCount < 28 || boneCount > 124)
+            if (boneCount < 28 || boneCount > 255)
                 return null;
             if (IsExcludedMeshPath(meshPath))
                 return null;
