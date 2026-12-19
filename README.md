@@ -1,8 +1,12 @@
-# TimeLight Eyelashes [MeitouClient Only] (v0.1.7)
+# TimeLight Eyelashes [MeitouClient Only] (v0.1.8)
 
-> **MeitouClient Only (Requires MeitouClient 0.26.x through 0.29.x):** [MeitouClient](https://github.com/VlcekM/MeitouClient) is the open-source Kenshi engine. This is a C# code mod and does NOT work in stock Kenshi or RE_Kenshi.
+> **MeitouClient Only (Requires official stable MeitouClient 0.26.x through 0.38.0 (`>=0.26.0 <0.39.0`)):** [MeitouClient](https://github.com/VlcekM/MeitouClient) is the open-source Kenshi engine. This is a C# code mod and does NOT work in stock Kenshi or RE_Kenshi.
 >
 > **Showcase Note:** The sharper face skin detail visible in the showcase screenshots and video comes from the **TimeLight Hi-Res Characters** texture mod, shown alongside **[TimeLight Living Eyes](https://github.com/pizzy00/timelight-living-eyes)**. This mod adds the standalone 3D individual-strand eyelashes and works cleanly on both vanilla faces and hi-res character texture packs.
+
+## Changes in v0.1.8
+
+- Updated `gameVersion` compatibility range to `>=0.26.0 <0.39.0` for official stable **MeitouClient 0.38.0**.
 
 ## Changes in v0.1.7
 
@@ -27,7 +31,7 @@ Natural, grounded 3D individual-strand eyelashes for Kenshi humanoids in **Meito
 - **Zero save-file footprint:** Stores nothing in saves; safe to add or remove anytime.
 
 ## Installation
-1. Download `KlsEyelashes-v0.1.7.zip` from [Releases](https://github.com/pizzy00/timelight-eyelashes/releases) and extract the `KlsEyelashes` folder into your Kenshi `mods/` directory.
+1. Download `TimeLight_Eyelashes_v0.1.8_0380.zip` from [Releases](https://github.com/pizzy00/timelight-eyelashes/releases) and extract the `KlsEyelashes` folder into your Kenshi `mods/` directory.
 2. Enable `KlsEyelashes.mod` in the MeitouClient launcher (recommended right after `KlsLivingEyes.mod`, though Harmony `Priority.Last` keeps them synced in any order).
 3. Optional: copy `eyelashes_config.example.json` to `eyelashes_config.json` inside `mods/KlsEyelashes/` to customize defaults.
 
